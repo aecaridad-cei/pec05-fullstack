@@ -115,27 +115,49 @@ export function validateReviewInput(value: unknown): ReviewInputResult {
   return { success: true, data: input };
 }
 
-export function isReview(value: unknown): value is Review {
+export function parseReview(value: unknown): Review | null {
   if (!isRecord(value)) {
-    return false;
+    return null;
   }
 
-  return (
-    typeof value.id === "string" &&
-    typeof value.title === "string" &&
-    typeof value.game_title === "string" &&
-    typeof value.platform === "string" &&
-    typeof value.genre === "string" &&
-    typeof value.rating === "number" &&
-    typeof value.review_type === "string" &&
-    reviewTypes.includes(value.review_type as ReviewType) &&
-    typeof value.likes === "number" &&
-    Number.isInteger(value.likes) &&
-    typeof value.summary === "string" &&
-    typeof value.content === "string" &&
-    (typeof value.cover_url === "string" || value.cover_url === null) &&
-    typeof value.published === "boolean" &&
-    typeof value.created_at === "string" &&
-    typeof value.updated_at === "string"
-  );
+  const reviewType = value.review_type ?? "Análisis";
+  const likes = value.likes ?? 0;
+  if (
+    typeof value.id !== "string" ||
+    typeof value.title !== "string" ||
+    typeof value.game_title !== "string" ||
+    typeof value.platform !== "string" ||
+    typeof value.genre !== "string" ||
+    typeof value.rating !== "number" ||
+    typeof reviewType !== "string" ||
+    !reviewTypes.includes(reviewType as ReviewType) ||
+    typeof likes !== "number" ||
+    !Number.isInteger(likes) ||
+    likes < 0 ||
+    typeof value.summary !== "string" ||
+    typeof value.content !== "string" ||
+    (typeof value.cover_url !== "string" && value.cover_url !== null) ||
+    typeof value.published !== "boolean" ||
+    typeof value.created_at !== "string" ||
+    typeof value.updated_at !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    title: value.title,
+    game_title: value.game_title,
+    platform: value.platform,
+    genre: value.genre,
+    rating: value.rating,
+    review_type: reviewType as ReviewType,
+    likes,
+    summary: value.summary,
+    content: value.content,
+    cover_url: value.cover_url,
+    published: value.published,
+    created_at: value.created_at,
+    updated_at: value.updated_at,
+  };
 }

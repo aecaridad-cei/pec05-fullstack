@@ -2,16 +2,16 @@
 
 :root {
   color-scheme: light;
-  --paper: #fffdf5;
+  --paper: #fff9ed;
   --white: #ffffff;
-  --ink: #111111;
-  --yellow: #ffe600;
-  --cyan: #00e5ff;
-  --magenta: #ff2e93;
-  --lime: #39ff14;
-  --coral: #ff5e3a;
-  --muted: #565656;
-  --pixel-shadow: 5px 5px 0 #111111;
+  --ink: #172b3a;
+  --yellow: #e6bd63;
+  --cyan: #83c5be;
+  --magenta: #d99aaf;
+  --lime: #a8c99a;
+  --coral: #d98b70;
+  --muted: #465562;
+  --pixel-shadow: 5px 5px 0 #172b3a;
 }
 
 @theme inline {
@@ -143,7 +143,8 @@ button {
 .main-nav a:hover,
 .text-link:hover,
 .read-link:hover {
-  color: #b40051;
+  color: var(--ink);
+  text-decoration-thickness: 3px;
 }
 
 .header-cta,
@@ -386,7 +387,7 @@ button {
 
 .search-field:focus-within,
 .select-field:focus-within {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--ink);
 }
 
 .search-field input,
@@ -575,7 +576,7 @@ button {
 
 .game-title {
   margin: 12px 0 6px;
-  color: #a8004c;
+  color: var(--ink);
   font-family: var(--font-pixel), monospace;
   font-size: 8px;
   line-height: 1.7;
@@ -778,7 +779,7 @@ button {
 }
 
 .detail-heading .eyebrow {
-  color: #a8004c;
+  color: var(--ink);
 }
 
 .detail-heading h1 {
@@ -949,7 +950,7 @@ button {
 .review-form input:focus,
 .review-form select:focus,
 .review-form textarea:focus {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--ink);
   outline-offset: 1px;
 }
 
@@ -1026,7 +1027,7 @@ button {
 }
 
 .footer-brand span {
-  color: #b40051;
+  color: var(--ink);
 }
 
 .footer-inner p,

@@ -13,7 +13,7 @@ Aplicación fullstack para publicar y consultar reseñas de videojuegos. La inte
 
 ## Identidad visual y mejoras de esta iteración
 
-El modo claro es el predeterminado: fondo crema `#FFFDF5` con cuadrícula de 24 px, superficies blancas, bordes negros sólidos de 3 px y sombras desplazadas duras. La paleta arcade utiliza amarillo eléctrico, cian, magenta, lima y coral con texto negro. Los encabezados/controles usan Silkscreen y la lectura/formularios Space Mono. Las portadas ausentes o rotas muestran arte pixelado CSS.
+El modo claro es el predeterminado: fondo crema `#FFF9ED` con cuadrícula de 24 px, superficies blancas, bordes azul tinta `#172B3A` de 3 px y sombras desplazadas duras. La paleta retro usa mostaza `#E6BD63`, teal `#83C5BE`, rosa `#D99AAF`, salvia `#A8C99A` y terracota `#D98B70`, siempre con texto tinta. El contraste texto tinta/acento más bajo es 5.46:1 (terracota), por encima del mínimo WCAG AA de 4.5:1; los acentos se usan como fondos y no como texto pequeño. Los encabezados/controles usan Silkscreen y la lectura/formularios Space Mono. Las portadas ausentes o rotas muestran arte pixelado CSS.
 
 Esta iteración añade ordenación y filtro por formato con contador global y botón para limpiar filtros; reacciones `▲ GG` optimistas persistidas mediante incremento SQL atómico; subida de portadas a Supabase Storage con preview y límite 3 MB; y una ficha de detalle con notas, fechas, formato, like, edición y diálogo de eliminación.
 
@@ -65,7 +65,7 @@ Todas las respuestas tienen la forma `{ "data": ..., "error": ... }`; GET listad
 | `PATCH /api/reviews/[id]` | `{ "action": "like" }` incrementa `likes` atómicamente; `{ "published": false }` alterna el estado de publicación. |
 | `DELETE /api/reviews/[id]` | `200` al borrar; `400` para UUID inválido y `404` si no existe. |
 
-La interfaz muestra estados de carga/error, contador «MOSTRANDO X DE Y RESEÑAS», filtro por formato, ordenación y limpieza de filtros. Precarga el formulario al editar y solicita confirmación antes de borrar. El formulario acepta URL externa o subida al bucket, con preview y validación de MIME/tamaño; se usa `<img>` con fallback para permitir orígenes externos y `*.supabase.co`. No hay un catálogo mock como fuente de producción.
+La interfaz muestra estados de carga/error, contador «MOSTRANDO X DE Y RESEÑAS», filtro por formato, ordenación y limpieza de filtros. El cliente normaliza filas previas a la migración (`review_type` por defecto `Análisis`, `likes` por defecto `0`) y acepta un listado de API anterior que aún no incluya `total`; las nuevas escrituras requieren aplicar el SQL actualizado en Supabase. Los errores de contrato informan endpoint, estado o campo incompatible en lugar de mostrar un error genérico. Precarga el formulario al editar y solicita confirmación antes de borrar. El formulario acepta URL externa o subida al bucket, con preview y validación de MIME/tamaño; se usa `<img>` con fallback para permitir orígenes externos y `*.supabase.co`. No hay un catálogo mock como fuente de producción.
 
 ### Pruebas manuales
 
