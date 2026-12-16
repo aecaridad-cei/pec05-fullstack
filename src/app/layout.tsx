@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Silkscreen, Space_Mono } from "next/font/google";
+import { DM_Sans, Lora } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
-const pixelFont = Silkscreen({
+const uiFont = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-pixel",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ui",
 });
-const bodyFont = Space_Mono({
+const readingFont = Lora({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-body",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-reading",
 });
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body className={`${pixelFont.variable} ${bodyFont.variable}`}>
+      <body className={`${uiFont.variable} ${readingFont.variable}`}>
         <SiteHeader />
         {children}
         <footer className="site-footer">

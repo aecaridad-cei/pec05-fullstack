@@ -1,21 +1,21 @@
 # Respawn Blog
 
-Aplicación fullstack para publicar y consultar reseñas de videojuegos. La interfaz Pixel Art Brutalista en modo claro permite buscar, filtrar y ordenar reseñas, reaccionar con GG y gestionar portadas y contenido mediante Supabase.
+Aplicación fullstack para publicar y consultar reseñas de videojuegos. La interfaz Editorial Gamer en modo claro permite buscar, filtrar y ordenar reseñas, reaccionar con GG y gestionar portadas y contenido mediante Supabase.
 
 ## Arquitectura
 
 - **Next.js 16 App Router + React 19:** páginas en `src/app/` y API REST con Route Handlers.
 - **TypeScript estricto:** los tipos de la entidad y el esquema Supabase se definen en `src/types/review.ts`.
-- **Tailwind CSS 4:** estilos globales en `src/app/globals.css`, con papel cuadriculado, bordes y sombras pixel brutalistas.
-- **Tipografía:** Silkscreen para jerarquía arcade y Space Mono para contenido, cargadas con `next/font/google`.
+- **Tailwind CSS 4:** estilos globales en `src/app/globals.css`, con superficies cálidas, detalles bordó y sombras suaves.
+- **Tipografía:** DM Sans para UI y Lora para titulares/contenido editorial, cargadas con `next/font/google`.
 - **Supabase PostgreSQL:** clientes de navegador/servidor en `src/lib/supabase/`; la API del navegador llama a `/api/reviews`.
 - **UI:** cabecera, hero, filtros, tarjetas, formulario, portadas fallback, reacciones y detalle completo en `src/components/`.
 
-## Identidad visual y mejoras de esta iteración
+## Identidad visual y mejoras
 
-El modo claro es el predeterminado: fondo crema `#FFF9ED` con cuadrícula de 24 px, superficies blancas, bordes azul tinta `#172B3A` de 3 px y sombras desplazadas duras. La paleta retro usa mostaza `#E6BD63`, teal `#83C5BE`, rosa `#D99AAF`, salvia `#A8C99A` y terracota `#D98B70`, siempre con texto tinta. El contraste texto tinta/acento más bajo es 5.46:1 (terracota), por encima del mínimo WCAG AA de 4.5:1; los acentos se usan como fondos y no como texto pequeño. Los encabezados/controles usan Silkscreen y la lectura/formularios Space Mono. Las portadas ausentes o rotas muestran arte pixelado CSS.
+El modo claro sigue una regla visual aproximada 60-30-10: crema papel `#FAF7F2` y superficies blancas (60%), burdeos `#5E192D` y su hover `#43101F` (30%), ámbar `#C88A2B` (10%). El texto principal es carbón `#1C1917` y el secundario gris piedra `#57534E`. El texto carbón sobre ámbar alcanza 5.93:1, el gris secundario sobre papel 7.14:1 y el ámbar oscuro `#875714` usado en titulares sobre crema 5.77:1; todos superan WCAG AA 4.5:1. El ámbar claro se reserva para elementos sobre burdeos. DM Sans se usa en UI y Lora para lectura editorial prolongada.
 
-Esta iteración añade ordenación y filtro por formato con contador global y botón para limpiar filtros; reacciones `▲ GG` optimistas persistidas mediante incremento SQL atómico; subida de portadas a Supabase Storage con preview y límite 3 MB; y una ficha de detalle con notas, fechas, formato, like, edición y diálogo de eliminación.
+La interfaz añade ordenación y filtro por formato con contador global; reacciones `▲ GG`; subida de portadas a Storage; y ficha de detalle con fechas, formato, like, edición y borrado. Las diez reseñas actuales tienen un SVG pixel art original con alusiones generales a su videojuego, sin reutilizar personajes, logos ni arte oficial; sus rutas se guardaron en `cover_url`.
 
 El workspace original no incluye la carpeta `respawn-blog/` ni sus componentes/estilos exportados; la carpeta `respawn/` está vacía. Por tanto, esta entrega parte del scaffold Next.js existente y crea una interfaz Respawn nueva basada en la documentación del proyecto. No se han inventado ni atribuido estilos o componentes a una migración literal.
 
@@ -41,9 +41,11 @@ NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=tu-clave-publicable
 ```
 
+El cliente también acepta `NEXT_PUBLIC_SUPABASE_ANON_KEY` como alternativa a la publishable key.
+
 Si PowerShell bloquea `npm.ps1` por la política de ejecución de scripts, ejecuta los comandos npm con `npm.cmd` (por ejemplo, `npm.cmd run dev`).
 
-En Supabase, ejecuta el contenido de `../supabase/schema.sql` en el SQL Editor. El esquema crea/actualiza `public.reviews` con `review_type` y `likes`, el RPC `increment_review_likes`, el bucket público `review-covers` (JPG/PNG/WebP, 3 MB), políticas RLS de demo y permisos CRUD para `anon`. El acceso público de demo no es adecuado para producción; restringe las políticas antes de alojar contenido real.
+En un proyecto Supabase nuevo, ejecuta `../supabase/schema.sql` en el SQL Editor. Para una base existente, aplica las migraciones incrementales de `../supabase/migrations/`. La iteración actual ya aplicó la migración de `review_type`, `likes` y `increment_review_likes` en el proyecto configurado, y asignó covers a las diez reseñas existentes. El esquema define además el bucket público `review-covers` (JPG/PNG/WebP, 3 MB), políticas RLS de demo y permisos CRUD para `anon`. El acceso público de demo no es adecuado para producción; restringe las políticas antes de alojar contenido real.
 
 ```powershell
 npm run dev
@@ -53,7 +55,7 @@ Abre `http://localhost:3000`. No se mantiene `.env.example`; la configuración s
 
 ## Funcionalidad y API
 
-Todas las respuestas tienen la forma `{ "data": ..., "error": ... }`; GET listado incluye además `total` (recuento global sin filtros). Cuando hay error, `data` es `null` y `error` contiene un mensaje. La tabla y los tipos siguen las columnas de `public.reviews`: `id`, `title`, `game_title`, `platform`, `genre`, `rating`, `review_type`, `likes`, `summary`, `content`, `cover_url`, `published`, `created_at` y `updated_at`.
+Todos los handlers usan `NextResponse.json` y devuelven `{ "data": ..., "error": ... }`; GET listado incluye además `total`. Un wrapper global captura excepciones inesperadas y valida URL/clave pública de Supabase antes de procesar cada ruta. El cliente centralizado `src/lib/api-client.ts` lee primero `res.text()`, parsea JSON de forma segura y explica respuestas vacías, HTML, status HTTP y envelopes inválidos sin romper React. La tabla y los tipos siguen las columnas de `public.reviews`: `id`, `title`, `game_title`, `platform`, `genre`, `rating`, `review_type`, `likes`, `summary`, `content`, `cover_url`, `published`, `created_at` y `updated_at`.
 
 | Método y ruta | Resultado |
 | --- | --- |
@@ -62,10 +64,10 @@ Todas las respuestas tienen la forma `{ "data": ..., "error": ... }`; GET listad
 | `POST /api/reviews` | Crea una reseña; responde `201`. `review_type` opcional (default `Análisis`); `likes` se inicia en `0`. |
 | `GET /api/reviews/[id]` | `200` con detalle; `400` para UUID inválido y `404` si no existe. |
 | `PUT /api/reviews/[id]` | `200` al reemplazar; `400` para UUID/cuerpo inválido y `404` si no existe. Los campos requeridos son `title`, `game_title`, `platform`, `genre`, `rating`, `summary` y `content`; los metadatos opcionales omitidos se restablecen a `cover_url: null` y `published: true`. |
-| `PATCH /api/reviews/[id]` | `{ "action": "like" }` incrementa `likes` atómicamente; `{ "published": false }` alterna el estado de publicación. |
+| `PATCH /api/reviews/[id]` | `{ "action": "like" }` usa incremento RPC; si falta la función, hace fallback `select likes` + `update`. `{ "published": false }` alterna el estado de publicación. |
 | `DELETE /api/reviews/[id]` | `200` al borrar; `400` para UUID inválido y `404` si no existe. |
 
-La interfaz muestra estados de carga/error, contador «MOSTRANDO X DE Y RESEÑAS», filtro por formato, ordenación y limpieza de filtros. El cliente normaliza filas previas a la migración (`review_type` por defecto `Análisis`, `likes` por defecto `0`) y acepta un listado de API anterior que aún no incluya `total`; las nuevas escrituras requieren aplicar el SQL actualizado en Supabase. Los errores de contrato informan endpoint, estado o campo incompatible en lugar de mostrar un error genérico. Precarga el formulario al editar y solicita confirmación antes de borrar. El formulario acepta URL externa o subida al bucket, con preview y validación de MIME/tamaño; se usa `<img>` con fallback para permitir orígenes externos y `*.supabase.co`. No hay un catálogo mock como fuente de producción.
+La interfaz muestra estados de carga/error, contador, filtro por formato, ordenación y limpieza de filtros. El cliente normaliza filas previas a la migración y acepta listados anteriores sin `total`; nuevas escrituras requieren las columnas desplegadas. El modal permite URL externa o Storage con previsualización y validación de MIME/tamaño. Las portadas SVG locales son arte original y no dependen de dominios externos.
 
 ### Pruebas manuales
 
@@ -83,7 +85,7 @@ npm run lint
 npm run build
 ```
 
-Durante la iteración se mantuvo el modelo `Database` tipado, el fallback `Suspense` de parámetros dinámicos y la carga desde eventos/estado inicial para respetar React Hooks Lint. La actualización de GG usa SQL `UPDATE likes = likes + 1` para evitar pérdida de incrementos concurrentes; el cliente no envía la service-role key. Se verifican TypeScript, ESLint y build después de cada cambio integrado.
+Durante la iteración se mantuvo el modelo `Database` tipado, el fallback `Suspense` de parámetros dinámicos y la carga desde eventos/estado inicial. Los handlers capturan errores globalmente y preservan el envelope JSON; GG conserva RPC atómico y ofrece fallback cuando la función no está instalada. El cliente no envía service-role key.
 
 ## Despliegue en Vercel
 
@@ -101,7 +103,7 @@ Se utilizó GitHub Copilot como asistencia de ingeniería en VS Code, junto con 
 - Implementar Route Handlers Supabase con CRUD, validación de entradas, filtros y formato uniforme de error.
 - Adaptar una aplicación App Router con componentes de servidor/cliente y conectar formulario, listado y detalle a la API.
 - Revisar TypeScript, reglas de React Hooks y comportamiento de `next build`, y documentar las decisiones y pruebas de la PEC.
-- Rediseñar todo Respawn Blog como Pixel Art Brutalista claro y entregar ordenación/filtro, PATCH GG/publicación, Storage y detalle completo con datos reales.
+- Rediseñar Respawn Blog como Editorial Gamer 60-30-10 y robustecer handlers/cliente HTTP; crear covers SVG pixel art originales y asignarlos a registros sin portada.
 
 ### Generación, decisiones y revisión
 
@@ -119,9 +121,9 @@ Al revisar el código entendí mejor cómo las restricciones SQL deben reflejars
 
 Las políticas incluidas en `supabase/schema.sql` permiten lectura y escritura anónimas para la demo de la PEC. No son apropiadas para una aplicación pública de producción: antes de publicar datos reales, añade autenticación/roles y restringe las políticas RLS. La publishable key está diseñada para ser pública; nunca incluyas una clave `service_role` en el navegador o en variables `NEXT_PUBLIC_*`.
 
-Antes de usar la persistencia real, el propietario del proyecto aún debe:
+Antes de desplegar para uso público:
 
-1. Verificar que el esquema está instalado y que el rol `anon` tiene los permisos de tabla incluidos en `../supabase/schema.sql` (o ejecutar el `GRANT` indicado si la tabla ya existía).
-2. Mantener `.env.local` con la URL y publishable key del proyecto; ese archivo ya está configurado localmente y no debe versionarse.
-3. Probar el CRUD en local y configurar las mismas variables en Vercel.
-4. Desplegar y revisar las políticas RLS antes de cualquier uso de producción.
+1. Revisa y endurece las políticas RLS y los permisos anónimos según el modelo de autenticación de producción.
+2. Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en los entornos Preview y Production de Vercel.
+3. Prueba la subida de archivos a `review-covers` en el despliegue.
+4. Verifica las rutas de listado y CRUD después del despliegue.

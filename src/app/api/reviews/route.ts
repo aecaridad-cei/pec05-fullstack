@@ -1,4 +1,5 @@
 import { apiResponse } from "@/lib/api-response";
+import { withApiError } from "@/lib/api-route";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateReviewInput } from "@/lib/review-validation";
 import type { ReviewSort, ReviewType } from "@/types/review";
@@ -11,7 +12,7 @@ function escapeSearchTerm(value: string): string {
   return `"%${escaped}%"`;
 }
 
-export async function GET(request: Request) {
+export const GET = withApiError("GET /api/reviews", async (request: Request) => {
   const url = new URL(request.url);
   const platform = url.searchParams.get("platform")?.trim();
   const search = url.searchParams.get("search")?.trim();
@@ -70,9 +71,9 @@ export async function GET(request: Request) {
     console.error("GET /api/reviews failed:", error);
     return apiResponse(null, "No se pudieron cargar las reseñas.", 500);
   }
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withApiError("POST /api/reviews", async (request: Request) => {
   let body: unknown;
   try {
     body = await request.json();
@@ -103,4 +104,4 @@ export async function POST(request: Request) {
     console.error("POST /api/reviews failed:", error);
     return apiResponse(null, "No se pudo crear la reseña.", 500);
   }
-}
+});

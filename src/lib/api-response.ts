@@ -1,4 +1,5 @@
 import type { ApiResponse } from "@/types/review";
+import { NextResponse } from "next/server";
 
 export function apiResponse<T>(
   data: T | null,
@@ -9,9 +10,5 @@ export function apiResponse<T>(
   const body: ApiResponse<T> = total === undefined
     ? { data, error }
     : { data, error, total };
-  return Response.json(body, { status });
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return NextResponse.json(body, { status });
 }

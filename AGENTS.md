@@ -17,9 +17,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 <!-- END:nextjs-agent-upgrade -->
 
 ## Respawn Blog — especificación vigente
-- Preservar el rediseño **Pixel Art Brutalista en modo claro** con papel `#FFF9ED`, cuadrícula de 24 px, bordes azul tinta `#172B3A` de 3 px, sombras duras y acentos retro suaves (`#E6BD63`, `#83C5BE`, `#D99AAF`, `#A8C99A`, `#D98B70`). Mantener texto con contraste WCAG AA mínimo 4.5:1.
-- Usar Silkscreen en titulares/controles y Space Mono en texto/formularios mediante `next/font/google`.
+- Preservar el rediseño **Editorial Gamer claro** con regla 60-30-10: crema `#FAF7F2` (60%), burdeos `#5E192D` (30%) y ámbar `#C88A2B` (10%). Mantener texto carbón/gris piedra en superficies claras; combinar tinta con ámbar (5.93:1), texto secundario con crema (7.14:1) y ámbar oscuro `#875714` con crema (5.77:1). Reservar el ámbar claro para fondos burdeos.
+- Usar DM Sans para navegación, controles y UI, y Lora para titulares editoriales y lectura larga mediante `next/font/google`.
 - Mantener `reviews.review_type` (`Análisis`, `Primeras horas`, `Guía`, `Opinión`, default `Análisis`) y `reviews.likes` (integer, default `0`) alineados entre tipos, validación, SQL y API.
 - El bucket público `review-covers` recibe JPG/PNG/WebP hasta 3 MB desde el cliente con publishable key; no usar `service_role`.
 - GET soporta ordenación (`newest`, `rating_desc`, `title_asc`) y filtro de formato. PATCH soporta GG atómico mediante `increment_review_likes` y alternancia de `published`.
-- Todas las vistas deben mantener el fallback pixel art para portadas ausentes/no disponibles y acciones de detalle con confirmación accesible.
+- Todos los Route Handlers deben usar respuestas `{ data, error }` con `NextResponse.json` y wrapper de excepciones. El cliente HTTP centralizado lee `res.text()` y parsea JSON de forma segura.
+- Portadas ilustradas son SVGs pixel art originales por videojuego, sin reproducir personajes/logotipos. Mantener el fallback para imágenes ausentes/no disponibles y acciones de detalle con confirmación accesible.

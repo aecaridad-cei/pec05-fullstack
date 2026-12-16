@@ -36,7 +36,7 @@ export function CoverArt({ alt, gameTitle, src, className }: CoverArtProps) {
           unoptimized
         />
       )}
-      {showFallback && <span aria-hidden="true" className="pixel-cover-caption">NO COVER / INSERT COIN</span>}
+      {showFallback && <span aria-hidden="true" className="pixel-cover-caption">PORTADA NO DISPONIBLE</span>}
     </div>
   );
 }

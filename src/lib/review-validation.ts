@@ -1,5 +1,5 @@
 import type { CreateReviewInput, Review, ReviewType } from "@/types/review";
-import { isRecord } from "@/lib/api-response";
+import { isRecord } from "@/lib/type-guards";
 
 export type ReviewInputResult =
   | { success: true; data: CreateReviewInput }
