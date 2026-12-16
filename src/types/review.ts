@@ -5,6 +5,8 @@ export interface Review {
   platform: string;
   genre: string;
   rating: number;
+  review_type: ReviewType;
+  likes: number;
   summary: string;
   content: string;
   cover_url: string | null;
@@ -13,12 +15,16 @@ export interface Review {
   updated_at: string;
 }
 
+export type ReviewType = "Análisis" | "Primeras horas" | "Guía" | "Opinión";
+export type ReviewSort = "newest" | "rating_desc" | "title_asc";
+
 export interface CreateReviewInput {
   title: string;
   game_title: string;
   platform: string;
   genre: string;
   rating: number;
+  review_type?: ReviewType;
   summary: string;
   content: string;
   cover_url?: string | null;
@@ -31,6 +37,7 @@ export interface UpdateReviewInput {
   platform: string;
   genre: string;
   rating: number;
+  review_type?: ReviewType;
   summary: string;
   content: string;
   cover_url?: string | null;
@@ -40,6 +47,7 @@ export interface UpdateReviewInput {
 export interface ApiResponse<T> {
   data: T | null;
   error: string | null;
+  total?: number;
 }
 
 export interface Database {
@@ -53,6 +61,8 @@ export interface Database {
           platform: string;
           genre: string;
           rating: number;
+          review_type: ReviewType;
+          likes: number;
           summary: string;
           content: string;
           cover_url: string | null;
@@ -67,6 +77,8 @@ export interface Database {
           platform: string;
           genre: string;
           rating: number;
+          review_type?: ReviewType;
+          likes?: number;
           summary: string;
           content: string;
           cover_url?: string | null;
@@ -81,6 +93,8 @@ export interface Database {
           platform?: string;
           genre?: string;
           rating?: number;
+          review_type?: ReviewType;
+          likes?: number;
           summary?: string;
           content?: string;
           cover_url?: string | null;
@@ -92,7 +106,12 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      increment_review_likes: {
+        Args: { review_id: string };
+        Returns: Review[];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

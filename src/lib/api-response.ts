@@ -4,8 +4,11 @@ export function apiResponse<T>(
   data: T | null,
   error: string | null,
   status = 200,
+  total?: number,
 ) {
-  const body: ApiResponse<T> = { data, error };
+  const body: ApiResponse<T> = total === undefined
+    ? { data, error }
+    : { data, error, total };
   return Response.json(body, { status });
 }
 

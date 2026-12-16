@@ -1,6 +1,10 @@
 import { apiResponse } from "@/lib/api-response";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateReviewInput } from "@/lib/review-validation";
+import type { ReviewSort, ReviewType } from "@/types/review";
+
+const reviewTypes: ReviewType[] = ["Análisis", "Primeras horas", "Guía", "Opinión"];
+const reviewSorts: ReviewSort[] = ["newest", "rating_desc", "title_asc"];
 
 function escapeSearchTerm(value: string): string {
   const escaped = value.replace(/[\\%_]/g, "\\$&").replace(/"/g, '\\"');
@@ -12,6 +16,8 @@ export async function GET(request: Request) {
   const platform = url.searchParams.get("platform")?.trim();
   const search = url.searchParams.get("search")?.trim();
   const publishedParam = url.searchParams.get("published");
+  const reviewType = url.searchParams.get("review_type")?.trim();
+  const sortParam = url.searchParams.get("sort") ?? "newest";
 
   if (
     publishedParam !== null &&
@@ -20,34 +26,46 @@ export async function GET(request: Request) {
   ) {
     return apiResponse(null, "El filtro \"published\" debe ser true o false.", 400);
   }
+  if (reviewType && !reviewTypes.includes(reviewType as ReviewType)) {
+    return apiResponse(null, 'El filtro "review_type" no es válido.', 400);
+  }
+  if (!reviewSorts.includes(sortParam as ReviewSort)) {
+    return apiResponse(null, 'El parámetro "sort" debe ser newest, rating_desc o title_asc.', 400);
+  }
 
   try {
     const supabase = createSupabaseServerClient();
-    let query = supabase
-      .from("reviews")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (platform) {
-      query = query.eq("platform", platform);
-    }
-    if (search) {
-      const term = escapeSearchTerm(search);
-      query = query.or(
-        `title.ilike.${term},game_title.ilike.${term},genre.ilike.${term},summary.ilike.${term},content.ilike.${term}`,
-      );
-    }
-    if (publishedParam !== null) {
-      query = query.eq("published", publishedParam === "true");
-    }
-
-    const { data, error } = await query;
-    if (error) {
-      console.error("GET /api/reviews failed:", error.message);
+    const [{ count, error: countError }, { data, error }] = await Promise.all([
+      supabase.from("reviews").select("id", { count: "exact", head: true }),
+      (() => {
+        let query = supabase.from("reviews").select("*");
+        if (platform) query = query.eq("platform", platform);
+        if (search) {
+          const term = escapeSearchTerm(search);
+          query = query.or(
+            `title.ilike.${term},game_title.ilike.${term},genre.ilike.${term},summary.ilike.${term},content.ilike.${term}`,
+          );
+        }
+        if (publishedParam !== null) {
+          query = query.eq("published", publishedParam === "true");
+        }
+        if (reviewType) query = query.eq("review_type", reviewType as ReviewType);
+        if (sortParam === "rating_desc") {
+          query = query.order("rating", { ascending: false });
+        } else if (sortParam === "title_asc") {
+          query = query.order("title", { ascending: true });
+        } else {
+          query = query.order("created_at", { ascending: false });
+        }
+        return query;
+      })(),
+    ]);
+    if (error || countError) {
+      console.error("GET /api/reviews failed:", error?.message ?? countError?.message);
       return apiResponse(null, "No se pudieron cargar las reseñas.", 500);
     }
 
-    return apiResponse(data ?? [], null);
+    return apiResponse(data ?? [], null, 200, count ?? 0);
   } catch (error) {
     console.error("GET /api/reviews failed:", error);
     return apiResponse(null, "No se pudieron cargar las reseñas.", 500);

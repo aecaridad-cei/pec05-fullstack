@@ -38,18 +38,29 @@ async function readResponse<T>(
 export async function fetchReviews(
   filters: URLSearchParams,
   signal?: AbortSignal,
-): Promise<Review[]> {
+): Promise<{ reviews: Review[]; total: number }> {
   const query = filters.toString();
   const response = await fetch(`/api/reviews${query ? `?${query}` : ""}`, {
     cache: "no-store",
     signal,
   });
-  const result = await readResponse(
-    response,
-    (data): data is Review[] =>
-      Array.isArray(data) && data.every((item) => isReview(item)),
-  );
-  return result.data;
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("El servidor devolvió una respuesta JSON no válida.");
+  }
+  if (!isRecord(payload)) throw new Error("La respuesta del servidor no tiene un formato válido.");
+  if (!response.ok || typeof payload.error === "string") throw new Error(getApiError(payload));
+  if (
+    payload.error !== null ||
+    !Array.isArray(payload.data) ||
+    !payload.data.every((item) => isReview(item)) ||
+    typeof payload.total !== "number"
+  ) {
+    throw new Error("La respuesta del servidor no tiene un formato válido.");
+  }
+  return { reviews: payload.data, total: payload.total };
 }
 
 export async function fetchReview(
@@ -92,4 +103,17 @@ export async function deleteReview(id: string): Promise<void> {
   if (result.data.id !== id) {
     throw new Error("El servidor confirmó el borrado de otra reseña.");
   }
+}
+
+export async function patchReview(
+  id: string,
+  input: { action: "like" } | { published: boolean },
+): Promise<Review> {
+  const response = await fetch(`/api/reviews/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const result = await readResponse(response, isReview);
+  return result.data;
 }

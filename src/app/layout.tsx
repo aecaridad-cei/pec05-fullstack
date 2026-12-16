@@ -1,6 +1,18 @@
 import type { Metadata } from "next";
+import { Silkscreen, Space_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
+
+const pixelFont = Silkscreen({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-pixel",
+});
+const bodyFont = Space_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-body",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -16,7 +28,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body>
+      <body className={`${pixelFont.variable} ${bodyFont.variable}`}>
         <SiteHeader />
         {children}
         <footer className="site-footer">

@@ -89,6 +89,61 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 }
 
+export async function PATCH(request: Request, context: RouteContext) {
+  const id = await getValidId(context);
+  if (!id) {
+    return apiResponse(null, "El identificador debe ser un UUID válido.", 400);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiResponse(null, "El cuerpo de la solicitud debe ser JSON válido.", 400);
+  }
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    Array.isArray(body)
+  ) {
+    return apiResponse(null, "El cuerpo debe ser un objeto JSON.", 400);
+  }
+
+  const input = body as Record<string, unknown>;
+  if (
+    (input.action !== undefined && input.action !== "like") ||
+    (input.action !== "like" && typeof input.published !== "boolean")
+  ) {
+    return apiResponse(null, 'Usa { "action": "like" } o un valor booleano en "published".', 400);
+  }
+
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } =
+      input.action === "like"
+        ? await supabase.rpc("increment_review_likes", { review_id: id }).maybeSingle()
+        : await supabase
+            .from("reviews")
+            .update({ published: input.published as boolean })
+            .eq("id", id)
+            .select("*")
+            .maybeSingle();
+
+    if (error) {
+      console.error(`PATCH /api/reviews/${id} failed:`, error.message);
+      return apiResponse(null, "No se pudo actualizar la reseña.", 500);
+    }
+    if (!data) {
+      return apiResponse(null, "No se encontró la reseña.", 404);
+    }
+
+    return apiResponse(data, null);
+  } catch (error) {
+    console.error(`PATCH /api/reviews/${id} failed:`, error);
+    return apiResponse(null, "No se pudo actualizar la reseña.", 500);
+  }
+}
+
 export async function DELETE(_request: Request, context: RouteContext) {
   const id = await getValidId(context);
   if (!id) {

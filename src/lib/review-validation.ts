@@ -1,4 +1,4 @@
-import type { CreateReviewInput, Review } from "@/types/review";
+import type { CreateReviewInput, Review, ReviewType } from "@/types/review";
 import { isRecord } from "@/lib/api-response";
 
 export type ReviewInputResult =
@@ -8,6 +8,8 @@ export type ReviewInputResult =
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
+
+const reviewTypes: ReviewType[] = ["Análisis", "Primeras horas", "Guía", "Opinión"];
 
 export function validateReviewInput(value: unknown): ReviewInputResult {
   if (!isRecord(value)) {
@@ -52,6 +54,24 @@ export function validateReviewInput(value: unknown): ReviewInputResult {
     };
   }
 
+  if (value.likes !== undefined && value.likes !== 0) {
+    return {
+      success: false,
+      error: 'El campo "likes" debe omitirse o ser 0 al crear una reseña.',
+    };
+  }
+
+  const reviewType = value.review_type ?? "Análisis";
+  if (
+    typeof reviewType !== "string" ||
+    !reviewTypes.includes(reviewType as ReviewType)
+  ) {
+    return {
+      success: false,
+      error: 'El campo "review_type" debe ser Análisis, Primeras horas, Guía u Opinión.',
+    };
+  }
+
   const coverUrl = value.cover_url;
   let normalizedCoverUrl: string | null | undefined;
   if (coverUrl !== undefined) {
@@ -81,6 +101,7 @@ export function validateReviewInput(value: unknown): ReviewInputResult {
     platform: platform.trim(),
     genre: genre.trim(),
     rating,
+    review_type: reviewType as ReviewType,
     summary: summary.trim(),
     content: content.trim(),
   };
@@ -106,6 +127,10 @@ export function isReview(value: unknown): value is Review {
     typeof value.platform === "string" &&
     typeof value.genre === "string" &&
     typeof value.rating === "number" &&
+    typeof value.review_type === "string" &&
+    reviewTypes.includes(value.review_type as ReviewType) &&
+    typeof value.likes === "number" &&
+    Number.isInteger(value.likes) &&
     typeof value.summary === "string" &&
     typeof value.content === "string" &&
     (typeof value.cover_url === "string" || value.cover_url === null) &&

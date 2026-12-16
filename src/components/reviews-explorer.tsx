@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import { Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { deleteReview, fetchReviews } from "@/lib/reviews-api";
 import type { Review } from "@/types/review";
 import { ReviewCard } from "@/components/review-card";
 import { ReviewModal } from "@/components/review-modal";
+import type { ReviewType, ReviewSort } from "@/types/review";
+
+const reviewTypes: ReviewType[] = ["Análisis", "Primeras horas", "Guía", "Opinión"];
 
 interface ReviewsExplorerProps {
   compact?: boolean;
@@ -16,6 +19,9 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
   const [search, setSearch] = useState("");
   const [platform, setPlatform] = useState("");
   const [published, setPublished] = useState("");
+  const [reviewType, setReviewType] = useState("");
+  const [sort, setSort] = useState<ReviewSort>("newest");
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -23,6 +29,7 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
   const [editing, setEditing] = useState<Review | null>(null);
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState<Review | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,9 +37,14 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
     if (platform) filters.set("platform", platform);
     if (search.trim()) filters.set("search", search.trim());
     if (published) filters.set("published", published);
+    if (reviewType) filters.set("review_type", reviewType);
+    filters.set("sort", sort);
 
     void fetchReviews(filters, controller.signal)
-      .then(setReviews)
+      .then(({ reviews: result, total: resultTotal }) => {
+        setReviews(result);
+        setTotal(resultTotal);
+      })
       .catch((fetchError: unknown) => {
         if (!controller.signal.aborted) {
           setError(
@@ -47,7 +59,7 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
       });
 
     return () => controller.abort();
-  }, [platform, published, refreshKey, search]);
+  }, [platform, published, refreshKey, reviewType, search, sort]);
 
   function handleSaved() {
     setCreating(false);
@@ -82,17 +94,23 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
     setPublished(value);
   }
 
-  async function handleDelete(review: Review) {
-    const confirmed = window.confirm(
-      `¿Seguro que quieres eliminar la reseña "${review.title}"? Esta acción no se puede deshacer.`,
-    );
-    if (!confirmed) return;
+  function clearFilters() {
+    setSearch("");
+    setPlatform("");
+    setPublished("");
+    setReviewType("");
+    setSort("newest");
+    setLoading(true);
+    setError(null);
+  }
 
+  async function handleDelete(review: Review) {
     setDeletingId(review.id);
     setError(null);
     setNotice(null);
     try {
       await deleteReview(review.id);
+      setConfirmingDelete(null);
       setLoading(true);
       setNotice("La reseña se eliminó correctamente.");
       setRefreshKey((current) => current + 1);
@@ -155,6 +173,27 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
           </select>
         </label>
         <label className="select-field">
+          <span className="visually-hidden">Filtrar por formato</span>
+          <select onChange={(event) => {
+            setLoading(true);
+            setReviewType(event.currentTarget.value);
+          }} value={reviewType}>
+            <option value="">Todos los formatos</option>
+            {reviewTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </label>
+        <label className="select-field">
+          <span className="visually-hidden">Ordenar reseñas</span>
+          <select onChange={(event) => {
+            setLoading(true);
+            setSort(event.currentTarget.value as ReviewSort);
+          }} value={sort}>
+            <option value="newest">Más recientes</option>
+            <option value="rating_desc">Mejor puntuación</option>
+            <option value="title_asc">Título A–Z</option>
+          </select>
+        </label>
+        <label className="select-field">
           <span className="visually-hidden">Filtrar por estado</span>
           <select onChange={(event) => changePublished(event.currentTarget.value)} value={published}>
             <option value="">Todos los estados</option>
@@ -164,6 +203,14 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
         </label>
       </div>
 
+      <div className="results-toolbar">
+        <p className="results-counter" aria-live="polite">
+          MOSTRANDO <strong>{loading ? "…" : reviews.length}</strong> DE <strong>{total}</strong> RESEÑAS
+        </p>
+        <button className="button button-quiet clear-filters" onClick={clearFilters} type="button">
+          Limpiar filtros
+        </button>
+      </div>
       {notice && <p className="status-note" role="status">{notice}</p>}
       {error && (
         <div className="error-panel" role="alert">
@@ -183,7 +230,7 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
             <ReviewCard
               deleting={deletingId === review.id}
               key={review.id}
-              onDelete={handleDelete}
+              onDelete={setConfirmingDelete}
               onEdit={(selected) => {
                 setNotice(null);
                 setEditing(selected);
@@ -213,6 +260,26 @@ export function ReviewsExplorer({ compact = false }: ReviewsExplorerProps) {
           onSaved={handleSaved}
           review={editing}
         />
+      )}
+      {confirmingDelete && (
+        <div className="modal-backdrop" onClick={(event) => {
+          if (event.target === event.currentTarget && !deletingId) setConfirmingDelete(null);
+        }}>
+          <section aria-labelledby="delete-review-title" aria-modal="true" className="confirm-dialog" role="dialog">
+            <p className="eyebrow">RESPAWN / CONFIRMACIÓN</p>
+            <h2 id="delete-review-title">¿Eliminar esta reseña?</h2>
+            <p>Se borrará “{confirmingDelete.title}”. Esta acción no se puede deshacer.</p>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <div className="modal-actions">
+              <button className="button button-quiet" disabled={Boolean(deletingId)} onClick={() => setConfirmingDelete(null)} type="button">
+                Cancelar
+              </button>
+              <button className="button button-danger" disabled={Boolean(deletingId)} onClick={() => void handleDelete(confirmingDelete)} type="button">
+                <Trash2 aria-hidden="true" size={16} /> {deletingId ? "Eliminando..." : "Sí, eliminar"}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </section>
   );

@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Respawn Blog — especificación vigente
+- Preservar el rediseño **Pixel Art Brutalista en modo claro** con fondo papel, cuadrícula pixelada de 24 px, bordes negros de 3 px, sombras duras y paleta arcade.
+- Usar Silkscreen en titulares/controles y Space Mono en texto/formularios mediante `next/font/google`.
+- Mantener `reviews.review_type` (`Análisis`, `Primeras horas`, `Guía`, `Opinión`, default `Análisis`) y `reviews.likes` (integer, default `0`) alineados entre tipos, validación, SQL y API.
+- El bucket público `review-covers` recibe JPG/PNG/WebP hasta 3 MB desde el cliente con publishable key; no usar `service_role`.
+- GET soporta ordenación (`newest`, `rating_desc`, `title_asc`) y filtro de formato. PATCH soporta GG atómico mediante `increment_review_likes` y alternancia de `published`.
+- Todas las vistas deben mantener el fallback pixel art para portadas ausentes/no disponibles y acciones de detalle con confirmación accesible.

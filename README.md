@@ -1,14 +1,21 @@
 # Respawn Blog
 
-Aplicación fullstack para publicar y consultar reseñas de videojuegos. La interfaz permite buscar por juego, género o contenido, filtrar por plataforma y estado de publicación, y gestionar las reseñas con operaciones CRUD conectadas a PostgreSQL mediante Supabase.
+Aplicación fullstack para publicar y consultar reseñas de videojuegos. La interfaz Pixel Art Brutalista en modo claro permite buscar, filtrar y ordenar reseñas, reaccionar con GG y gestionar portadas y contenido mediante Supabase.
 
 ## Arquitectura
 
 - **Next.js 16 App Router + React 19:** páginas en `src/app/` y API REST con Route Handlers.
 - **TypeScript estricto:** los tipos de la entidad y el esquema Supabase se definen en `src/types/review.ts`.
-- **Tailwind CSS 4:** utilidades y estilos globales en `src/app/globals.css`, con tema visual Respawn.
+- **Tailwind CSS 4:** estilos globales en `src/app/globals.css`, con papel cuadriculado, bordes y sombras pixel brutalistas.
+- **Tipografía:** Silkscreen para jerarquía arcade y Space Mono para contenido, cargadas con `next/font/google`.
 - **Supabase PostgreSQL:** clientes de navegador/servidor en `src/lib/supabase/`; la API del navegador llama a `/api/reviews`.
-- **UI:** componentes reutilizables para cabecera, hero, tarjetas, explorador, formulario y detalle en `src/components/`.
+- **UI:** cabecera, hero, filtros, tarjetas, formulario, portadas fallback, reacciones y detalle completo en `src/components/`.
+
+## Identidad visual y mejoras de esta iteración
+
+El modo claro es el predeterminado: fondo crema `#FFFDF5` con cuadrícula de 24 px, superficies blancas, bordes negros sólidos de 3 px y sombras desplazadas duras. La paleta arcade utiliza amarillo eléctrico, cian, magenta, lima y coral con texto negro. Los encabezados/controles usan Silkscreen y la lectura/formularios Space Mono. Las portadas ausentes o rotas muestran arte pixelado CSS.
+
+Esta iteración añade ordenación y filtro por formato con contador global y botón para limpiar filtros; reacciones `▲ GG` optimistas persistidas mediante incremento SQL atómico; subida de portadas a Supabase Storage con preview y límite 3 MB; y una ficha de detalle con notas, fechas, formato, like, edición y diálogo de eliminación.
 
 El workspace original no incluye la carpeta `respawn-blog/` ni sus componentes/estilos exportados; la carpeta `respawn/` está vacía. Por tanto, esta entrega parte del scaffold Next.js existente y crea una interfaz Respawn nueva basada en la documentación del proyecto. No se han inventado ni atribuido estilos o componentes a una migración literal.
 
@@ -36,7 +43,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=tu-clave-publicable
 
 Si PowerShell bloquea `npm.ps1` por la política de ejecución de scripts, ejecuta los comandos npm con `npm.cmd` (por ejemplo, `npm.cmd run dev`).
 
-En Supabase, ejecuta el contenido de `../supabase/schema.sql` en el SQL Editor. El esquema crea `public.reviews`, el trigger de `updated_at`, las políticas RLS de demo y concede al rol `anon` los permisos de tabla necesarios para el CRUD. Si la tabla ya existía y el script se había ejecutado antes de añadir ese permiso, ejecuta una vez `GRANT SELECT, INSERT, UPDATE, DELETE ON public.reviews TO anon;` en el SQL Editor.
+En Supabase, ejecuta el contenido de `../supabase/schema.sql` en el SQL Editor. El esquema crea/actualiza `public.reviews` con `review_type` y `likes`, el RPC `increment_review_likes`, el bucket público `review-covers` (JPG/PNG/WebP, 3 MB), políticas RLS de demo y permisos CRUD para `anon`. El acceso público de demo no es adecuado para producción; restringe las políticas antes de alojar contenido real.
 
 ```powershell
 npm run dev
@@ -46,26 +53,27 @@ Abre `http://localhost:3000`. No se mantiene `.env.example`; la configuración s
 
 ## Funcionalidad y API
 
-Todas las respuestas tienen la forma `{ "data": ..., "error": ... }`. Cuando hay error, `data` es `null` y `error` contiene un mensaje. La tabla y los tipos siguen las columnas de `public.reviews`: `id`, `title`, `game_title`, `platform`, `genre`, `rating`, `summary`, `content`, `cover_url`, `published`, `created_at` y `updated_at`.
+Todas las respuestas tienen la forma `{ "data": ..., "error": ... }`; GET listado incluye además `total` (recuento global sin filtros). Cuando hay error, `data` es `null` y `error` contiene un mensaje. La tabla y los tipos siguen las columnas de `public.reviews`: `id`, `title`, `game_title`, `platform`, `genre`, `rating`, `review_type`, `likes`, `summary`, `content`, `cover_url`, `published`, `created_at` y `updated_at`.
 
 | Método y ruta | Resultado |
 | --- | --- |
-| `GET /api/reviews` | `200`; lista ordenada por `created_at` descendente. |
-| `GET /api/reviews?platform=PC&search=zelda&published=true` | Filtros opcionales: `platform` (exacto), `search` (título, juego, género, resumen y contenido) y `published` (`true`/`false`). |
-| `POST /api/reviews` | Crea una reseña; responde `201`. Los campos textuales principales son obligatorios y `rating` debe estar entre 0 y 10. |
+| `GET /api/reviews` | `200`; `sort=newest` (predeterminado), `rating_desc` o `title_asc`; incluye `total`. |
+| `GET /api/reviews?platform=PC&search=zelda&published=true&review_type=Guía&sort=rating_desc` | Filtros opcionales: plataforma, búsqueda, estado y formato (`Análisis`, `Primeras horas`, `Guía`, `Opinión`); soporta las tres ordenaciones. |
+| `POST /api/reviews` | Crea una reseña; responde `201`. `review_type` opcional (default `Análisis`); `likes` se inicia en `0`. |
 | `GET /api/reviews/[id]` | `200` con detalle; `400` para UUID inválido y `404` si no existe. |
 | `PUT /api/reviews/[id]` | `200` al reemplazar; `400` para UUID/cuerpo inválido y `404` si no existe. Los campos requeridos son `title`, `game_title`, `platform`, `genre`, `rating`, `summary` y `content`; los metadatos opcionales omitidos se restablecen a `cover_url: null` y `published: true`. |
+| `PATCH /api/reviews/[id]` | `{ "action": "like" }` incrementa `likes` atómicamente; `{ "published": false }` alterna el estado de publicación. |
 | `DELETE /api/reviews/[id]` | `200` al borrar; `400` para UUID inválido y `404` si no existe. |
 
-La interfaz muestra estados de carga y error, filtra desde la API, precarga el formulario al editar y solicita confirmación antes de borrar. La portada y `/reviews` listan datos de la API; `/reviews/[id]` consulta el detalle. No hay un catálogo mock como fuente de producción.
+La interfaz muestra estados de carga/error, contador «MOSTRANDO X DE Y RESEÑAS», filtro por formato, ordenación y limpieza de filtros. Precarga el formulario al editar y solicita confirmación antes de borrar. El formulario acepta URL externa o subida al bucket, con preview y validación de MIME/tamaño; se usa `<img>` con fallback para permitir orígenes externos y `*.supabase.co`. No hay un catálogo mock como fuente de producción.
 
 ### Pruebas manuales
 
 Con el servidor local activo y Supabase configurado:
 
-- Importa `../tests/reviews.postman.json` en Postman. Ejecuta las solicitudes en orden; el POST almacena el UUID en la variable `reviewId`.
-- También puedes usar `../tests/reviews.http` con una extensión REST Client compatible. Sustituye `@reviewId` por un UUID real para probar detalle, PUT y DELETE.
-- La batería incluye ejemplos de filtros, rating fuera de rango y UUID inválido.
+- Importa `../tests/reviews.postman.json` en Postman. El POST almacena el UUID en `reviewId`; ejecuta likes/PATCH antes de la eliminación.
+- También puedes usar `../tests/reviews.http` con una extensión REST Client compatible. Sustituye `@reviewId` por un UUID real para probar detalle, PUT, PATCH y DELETE.
+- La batería incluye filtros/ordenación, campos nuevos, PATCH de GG/publicación, rating fuera de rango y UUID inválido.
 
 ## Verificación
 
@@ -75,14 +83,14 @@ npm run lint
 npm run build
 ```
 
-Durante la verificación se ajustaron varios aspectos del scaffold: React Hooks Lint no permite actualizar estado de carga de forma síncrona dentro de `useEffect`, así que la carga se activa desde el estado inicial y los eventos de filtro/guardado; Next.js 16 con Cache Components rechaza leer `new Date()` al prerenderizar el footer, por lo que se dejó un texto de copyright estático; y los `params` dinámicos de `/reviews/[id]` se colocaron detrás de un límite `Suspense` con fallback para permitir el prerenderizado parcial. La validación TypeScript también se apoya en un tipo `Database` explícito para el cliente Supabase.
+Durante la iteración se mantuvo el modelo `Database` tipado, el fallback `Suspense` de parámetros dinámicos y la carga desde eventos/estado inicial para respetar React Hooks Lint. La actualización de GG usa SQL `UPDATE likes = likes + 1` para evitar pérdida de incrementos concurrentes; el cliente no envía la service-role key. Se verifican TypeScript, ESLint y build después de cada cambio integrado.
 
 ## Despliegue en Vercel
 
 1. Importa el repositorio en Vercel y configura `respawn-blog-nextjs-supabase` como **Root Directory**.
 2. Añade `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en los entornos de Preview y Production.
 3. Confirma que el esquema está aplicado en Supabase y despliega con el comando de build predeterminado (`npm run build`).
-4. Comprueba listado y operaciones CRUD en la URL publicada. La comprobación de conexión de esta sesión alcanzó Supabase, pero recibió `permission denied for table reviews`; aplica el permiso de tabla indicado arriba antes de validar el CRUD real.
+4. Comprueba listado y operaciones CRUD en la URL publicada. La lectura y la creación se verificaron contra el proyecto Supabase configurado; si aparece `permission denied for table reviews`, aplica el permiso de tabla indicado arriba.
 
 ## Uso de IA y trazabilidad académica
 
@@ -93,6 +101,7 @@ Se utilizó GitHub Copilot como asistencia de ingeniería en VS Code, junto con 
 - Implementar Route Handlers Supabase con CRUD, validación de entradas, filtros y formato uniforme de error.
 - Adaptar una aplicación App Router con componentes de servidor/cliente y conectar formulario, listado y detalle a la API.
 - Revisar TypeScript, reglas de React Hooks y comportamiento de `next build`, y documentar las decisiones y pruebas de la PEC.
+- Rediseñar todo Respawn Blog como Pixel Art Brutalista claro y entregar ordenación/filtro, PATCH GG/publicación, Storage y detalle completo con datos reales.
 
 ### Generación, decisiones y revisión
 
@@ -102,7 +111,7 @@ La ausencia del fuente React y de `fonts.css`/`theme.css` fue comprobada en el w
 
 ### Reflexión crítica
 
-La IA aceleró especialmente el trabajo repetitivo: definir los contratos de los endpoints, construir formularios y tarjetas, y redactar ejemplos de prueba. Lo más difícil de controlar fue que todas las capas compartieran exactamente el mismo contrato —incluidos campos anulables, filtros y el reemplazo completo de `PUT`— y separar con claridad qué se ejecuta en servidor y qué requiere interacción del navegador.
+La IA aceleró especialmente el trabajo repetitivo: definir contratos de endpoints, construir formularios/tarjetas, añadir cobertura de fallback y redactar ejemplos de prueba. En esta iteración se cuidó que el incremento de reacciones fuese atómico, que Storage validara tipo/tamaño antes de subir y que API/tipos/SQL compartieran el contrato `review_type`/`likes`.
 
 Al revisar el código entendí mejor cómo las restricciones SQL deben reflejarse en los tipos y la validación HTTP, por qué las credenciales públicas no sustituyen las políticas RLS y cómo los componentes cliente afectan el renderizado de Next.js. Volvería a usar IA para un proyecto similar, pero como copiloto: primero confirmaría la estructura disponible, revisaría los cambios generados y exigiría que las pruebas, el lint y el build verificaran el resultado antes de darlo por terminado.
 

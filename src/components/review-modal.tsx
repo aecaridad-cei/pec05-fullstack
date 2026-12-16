@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { saveReview } from "@/lib/reviews-api";
-import type { Review } from "@/types/review";
+import type { Review, ReviewType } from "@/types/review";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { CoverArt } from "@/components/cover-art";
 
 interface ReviewFormState {
   title: string;
@@ -11,6 +13,7 @@ interface ReviewFormState {
   platform: string;
   genre: string;
   rating: string;
+  review_type: ReviewType;
   summary: string;
   content: string;
   cover_url: string;
@@ -30,6 +33,7 @@ function formValues(review: Review | null): ReviewFormState {
     platform: review?.platform ?? "",
     genre: review?.genre ?? "",
     rating: review ? String(review.rating) : "",
+    review_type: review?.review_type ?? "Análisis",
     summary: review?.summary ?? "",
     content: review?.content ?? "",
     cover_url: review?.cover_url ?? "",
@@ -41,6 +45,14 @@ export function ReviewModal({ review, onClose, onSaved }: ReviewModalProps) {
   const [values, setValues] = useState(() => formValues(review));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   function update<Key extends keyof ReviewFormState>(
     key: Key,
@@ -62,6 +74,7 @@ export function ReviewModal({ review, onClose, onSaved }: ReviewModalProps) {
           platform: values.platform.trim(),
           genre: values.genre.trim(),
           rating: Number(values.rating),
+          review_type: values.review_type,
           summary: values.summary.trim(),
           content: values.content.trim(),
           cover_url: values.cover_url.trim() || null,
@@ -78,6 +91,43 @@ export function ReviewModal({ review, onClose, onSaved }: ReviewModalProps) {
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleCoverUpload(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("El archivo debe ser JPG, PNG o WebP.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setError("La imagen no puede superar los 3 MB.");
+      return;
+    }
+
+    setPreviewUrl(URL.createObjectURL(file));
+    setUploading(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const filePath = `${crypto.randomUUID()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("review-covers")
+        .upload(filePath, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw new Error(uploadError.message);
+
+      const { data } = supabase.storage.from("review-covers").getPublicUrl(filePath);
+      update("cover_url", data.publicUrl);
+      setPreviewUrl(null);
+    } catch (uploadError) {
+      setError(
+        uploadError instanceof Error
+          ? `No se pudo subir la portada: ${uploadError.message}`
+          : "No se pudo subir la portada.",
+      );
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -162,6 +212,18 @@ export function ReviewModal({ review, onClose, onSaved }: ReviewModalProps) {
                 value={values.rating}
               />
             </label>
+            <label>
+              Formato
+              <select
+                onChange={(event) => update("review_type", event.currentTarget.value as ReviewType)}
+                value={values.review_type}
+              >
+                <option>Análisis</option>
+                <option>Primeras horas</option>
+                <option>Guía</option>
+                <option>Opinión</option>
+              </select>
+            </label>
           </div>
           <label>
             Resumen
@@ -183,13 +245,35 @@ export function ReviewModal({ review, onClose, onSaved }: ReviewModalProps) {
             />
           </label>
           <label>
-            URL de portada (opcional)
+            URL externa de portada (opcional)
             <input
-              onChange={(event) => update("cover_url", event.currentTarget.value)}
+              onChange={(event) => {
+                update("cover_url", event.currentTarget.value);
+                setPreviewUrl(null);
+              }}
               type="url"
               value={values.cover_url}
             />
           </label>
+          <label>
+            O subir archivo (JPG, PNG, WebP; máximo 3 MB)
+            <input
+              accept="image/jpeg,image/png,image/webp"
+              disabled={uploading}
+              onChange={(event) => void handleCoverUpload(event.currentTarget.files?.[0])}
+              type="file"
+            />
+          </label>
+          {uploading && <p className="upload-status" role="status">Subiendo portada a Supabase Storage...</p>}
+          <div className="cover-preview">
+            <p className="form-label">Vista previa de portada</p>
+            <CoverArt
+              alt={`Vista previa de ${values.game_title || "la portada"}`}
+              className="cover-art"
+              gameTitle={values.game_title || "Respawn"}
+              src={previewUrl ?? (values.cover_url || null)}
+            />
+          </div>
           <label className="checkbox-label">
             <input
               checked={values.published}
@@ -203,8 +287,8 @@ export function ReviewModal({ review, onClose, onSaved }: ReviewModalProps) {
             <button className="button button-quiet" onClick={onClose} type="button">
               Cancelar
             </button>
-            <button className="button button-primary" disabled={submitting} type="submit">
-              {submitting ? "Guardando..." : review ? "Guardar cambios" : "Crear reseña"}
+            <button className="button button-primary" disabled={submitting || uploading} type="submit">
+              {uploading ? "Subiendo portada..." : submitting ? "Guardando..." : review ? "Guardar cambios" : "Crear reseña"}
             </button>
           </div>
         </form>

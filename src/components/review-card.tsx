@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Pencil, Star, Trash2 } from "lucide-react";
 import type { Review } from "@/types/review";
+import { CoverArt } from "@/components/cover-art";
+import { ReviewLikeButton } from "@/components/review-like-button";
 
 interface ReviewCardProps {
   review: Review;
@@ -25,28 +26,21 @@ export function ReviewCard({
         className="card-cover"
         href={`/reviews/${review.id}`}
       >
-        {review.cover_url ? (
-          <Image
-            alt={`Portada de ${review.game_title}`}
-            className="cover-image"
-            height={420}
-            src={review.cover_url}
-            unoptimized
-            width={700}
-          />
-        ) : (
-          <span aria-hidden="true" className="cover-placeholder">
-            {review.game_title.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <CoverArt
+          alt={`Portada de ${review.game_title}`}
+          className="cover-art"
+          gameTitle={review.game_title}
+          src={review.cover_url}
+        />
         <span className="cover-platform">{review.platform}</span>
         {!review.published && <span className="cover-draft">Borrador</span>}
       </Link>
       <div className="card-body">
         <div className="card-meta">
           <span>{review.genre}</span>
-          <span className="rating"><Star aria-hidden="true" size={14} fill="currentColor" /> {review.rating.toFixed(1)}</span>
+          <span className="rating"><Star aria-hidden="true" size={14} fill="currentColor" /> {review.rating.toFixed(1)} / 10</span>
         </div>
+        <p className="review-type-badge">{review.review_type}</p>
         <p className="game-title">{review.game_title}</p>
         <h3><Link href={`/reviews/${review.id}`}>{review.title}</Link></h3>
         <p className="card-summary">{review.summary}</p>
@@ -55,6 +49,7 @@ export function ReviewCard({
             Leer reseña <ArrowUpRight aria-hidden="true" size={15} />
           </Link>
           <div className="card-actions">
+            <ReviewLikeButton id={review.id} likes={review.likes} />
             <button
               aria-label={`Editar ${review.title}`}
               className="icon-button"
