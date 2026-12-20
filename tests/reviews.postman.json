@@ -1,0 +1,164 @@
+{
+  "info": {
+    "name": "Respawn Blog API - Reviews",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "description": "Listado, ordenación, formatos, reacciones y ciclo CRUD de /api/reviews.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/reviews", "type": "string" },
+    { "key": "reviewId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Listar reseñas y total",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('HTTP 200, envelope y total', function () {",
+            "  pm.response.to.have.status(200);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.data).to.be.an('array');",
+            "  pm.expect(body.error).to.eql(null);",
+            "  pm.expect(body.total).to.be.a('number');",
+            "});"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "2. Filtrar y ordenar por mejor puntuación",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}?platform=PC&review_type=An%C3%A1lisis&sort=rating_desc"
+      }
+    },
+    {
+      "name": "3. Filtro published inválido (espera 400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}?published=maybe"
+      }
+    },
+    {
+      "name": "4. Crear reseña y guardar su UUID",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Un viaje inolvidable por las Tierras Intermedias\",\n  \"game_title\": \"Elden Ring\",\n  \"platform\": \"PC\",\n  \"genre\": \"RPG\",\n  \"rating\": 9.8,\n  \"review_type\": \"Análisis\",\n  \"likes\": 0,\n  \"summary\": \"Un mundo abierto desafiante que recompensa la exploración constante.\",\n  \"content\": \"Análisis completo de Elden Ring tras más de 100 horas de juego...\",\n  \"cover_url\": \"https://images.unsplash.com/photo-1542751371-adc38448a05e\",\n  \"published\": true\n}"
+        },
+        "url": "{{baseUrl}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('HTTP 201 y captura de reviewId', function () {",
+            "  pm.response.to.have.status(201);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.error).to.eql(null);",
+            "  pm.expect(body.data.review_type).to.eql('Análisis');",
+            "  pm.expect(body.data.likes).to.eql(0);",
+            "  pm.collectionVariables.set('reviewId', body.data.id);",
+            "});"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "5. Obtener detalle",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/{{reviewId}}"
+      }
+    },
+    {
+      "name": "6. Dar GG (PATCH atómico)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"action\": \"like\"\n}" },
+        "url": "{{baseUrl}}/{{reviewId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('PATCH persiste el contador de GG', function () {",
+            "  pm.response.to.have.status(200);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.error).to.eql(null);",
+            "  pm.expect(body.data.likes).to.be.a('number');",
+            "});"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "7. Alternar publicación con PATCH",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"published\": false\n}" },
+        "url": "{{baseUrl}}/{{reviewId}}"
+      }
+    },
+    {
+      "name": "8. Reemplazar reseña (PUT completo)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Elden Ring: Edición Actualizada\",\n  \"game_title\": \"Elden Ring\",\n  \"platform\": \"Multiplataforma\",\n  \"genre\": \"RPG\",\n  \"rating\": 9.9,\n  \"review_type\": \"Primeras horas\",\n  \"summary\": \"Obra maestra del diseño de niveles y combate.\",\n  \"content\": \"Actualización de la reseña tras completar la expansión.\",\n  \"cover_url\": \"https://images.unsplash.com/photo-1542751371-adc38448a05e\",\n  \"published\": true\n}"
+        },
+        "url": "{{baseUrl}}/{{reviewId}}"
+      }
+    },
+    {
+      "name": "9. UUID inválido (espera 400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/no-es-un-uuid"
+      }
+    },
+    {
+      "name": "10. Eliminar reseña",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/{{reviewId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('HTTP 200 y confirmación de borrado', function () {",
+            "  pm.response.to.have.status(200);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.error).to.eql(null);",
+            "  pm.expect(body.data.id).to.eql(pm.collectionVariables.get('reviewId'));",
+            "  pm.collectionVariables.unset('reviewId');",
+            "});"
+          ]
+        }
+      }]
+    }
+  ]
+}

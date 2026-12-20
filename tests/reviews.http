@@ -1,0 +1,107 @@
+@baseUrl = http://localhost:3000/api/reviews
+@reviewId = REEMPLAZAR_POR_UUID_REAL
+
+### Listar todas las reseñas (created_at descendente, incluye total)
+GET {{baseUrl}}
+Accept: application/json
+
+### Ordenar por puntuación descendente y formato
+GET {{baseUrl}}?sort=rating_desc&review_type=An%C3%A1lisis
+Accept: application/json
+
+### Filtrar por plataforma
+GET {{baseUrl}}?platform=PC
+Accept: application/json
+
+### Buscar reseñas
+GET {{baseUrl}}?search=Elden%20Ring
+Accept: application/json
+
+### Filtrar por estado de publicación
+GET {{baseUrl}}?published=false
+Accept: application/json
+
+### Combinar filtros
+GET {{baseUrl}}?platform=PC&search=Elden%20Ring&published=true
+Accept: application/json
+
+### published inválido (espera HTTP 400)
+GET {{baseUrl}}?published=maybe
+Accept: application/json
+
+### Crear una reseña (espera HTTP 201)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "Un viaje inolvidable por las Tierras Intermedias",
+  "game_title": "Elden Ring",
+  "platform": "PC",
+  "genre": "RPG",
+  "rating": 9.8,
+  "review_type": "Análisis",
+  "likes": 0,
+  "summary": "Un mundo abierto desafiante que recompensa la exploración constante.",
+  "content": "Análisis completo de Elden Ring tras más de 100 horas de juego...",
+  "cover_url": "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+  "published": true
+}
+
+### Rating fuera de rango (espera HTTP 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "Rating inválido",
+  "game_title": "Juego de prueba",
+  "platform": "PC",
+  "genre": "RPG",
+  "rating": 11,
+  "summary": "El rating está fuera de rango.",
+  "content": "Esta solicitud debe rechazarse."
+}
+
+### UUID inválido (espera HTTP 400)
+GET {{baseUrl}}/no-es-un-uuid
+Accept: application/json
+
+### Obtener detalle por ID
+GET {{baseUrl}}/{{reviewId}}
+Accept: application/json
+
+### Reemplazar reseña completa (espera HTTP 200)
+PUT {{baseUrl}}/{{reviewId}}
+Content-Type: application/json
+
+{
+  "title": "Elden Ring: Edición Actualizada",
+  "game_title": "Elden Ring",
+  "platform": "Multiplataforma",
+  "genre": "RPG",
+  "rating": 9.9,
+  "review_type": "Primeras horas",
+  "summary": "Obra maestra del diseño de niveles y combate.",
+  "content": "Actualización de la reseña tras completar la expansión.",
+  "cover_url": "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+  "published": true
+}
+
+### Dar GG (PATCH atómico, espera HTTP 200)
+PATCH {{baseUrl}}/{{reviewId}}
+Content-Type: application/json
+
+{
+  "action": "like"
+}
+
+### Alternar publicación con PATCH (espera HTTP 200)
+PATCH {{baseUrl}}/{{reviewId}}
+Content-Type: application/json
+
+{
+  "published": false
+}
+
+### Eliminar reseña (espera HTTP 200)
+DELETE {{baseUrl}}/{{reviewId}}
+Accept: application/json

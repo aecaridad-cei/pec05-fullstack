@@ -25,6 +25,8 @@ El workspace original no incluye la carpeta `respawn-blog/` ni sus componentes/e
 - npm.
 - Un proyecto Supabase con acceso a SQL Editor.
 
+**Nota sobre el enunciado:** esta implementación usa Next.js Route Handlers y Supabase/PostgreSQL. Aunque incluye React y CRUD conectado, no usa el stack solicitado literalmente de Node.js + Express + MongoDB/Mongoose. Si ese stack es obligatorio para la evaluación, queda pendiente migrar el backend y la persistencia antes de entregar.
+
 ## Configuración y ejecución local
 
 Desde la carpeta del proyecto:
@@ -34,7 +36,7 @@ cd respawn-blog-nextjs-supabase
 npm install
 ```
 
-El archivo local `.env.local` contiene la configuración de Supabase y está ignorado por Git. Debe definir estas variables (no copies sus valores a archivos versionados):
+Usa `.env.example` como plantilla y copia sus variables a `.env.local`, que contiene la configuración local y está ignorado por Git. No copies credenciales reales a archivos versionados:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
@@ -45,13 +47,13 @@ El cliente también acepta `NEXT_PUBLIC_SUPABASE_ANON_KEY` como alternativa a la
 
 Si PowerShell bloquea `npm.ps1` por la política de ejecución de scripts, ejecuta los comandos npm con `npm.cmd` (por ejemplo, `npm.cmd run dev`).
 
-En un proyecto Supabase nuevo, ejecuta `../supabase/schema.sql` en el SQL Editor. Para una base existente, aplica las migraciones incrementales de `../supabase/migrations/`. La iteración actual ya aplicó la migración de `review_type`, `likes` y `increment_review_likes` en el proyecto configurado, y asignó covers a las diez reseñas existentes. El esquema define además el bucket público `review-covers` (JPG/PNG/WebP, 3 MB), políticas RLS de demo y permisos CRUD para `anon`. El acceso público de demo no es adecuado para producción; restringe las políticas antes de alojar contenido real.
+En un proyecto Supabase nuevo, ejecuta `supabase/schema.sql` en el SQL Editor. Para una base existente, aplica las migraciones incrementales de `supabase/migrations/`. La iteración actual ya aplicó la migración de `review_type`, `likes` y `increment_review_likes` en el proyecto configurado, y asignó covers a las diez reseñas existentes. El esquema define además el bucket público `review-covers` (JPG/PNG/WebP, 3 MB), políticas RLS de demo y permisos CRUD para `anon`. El acceso público de demo no es adecuado para producción; restringe las políticas antes de alojar contenido real.
 
 ```powershell
 npm run dev
 ```
 
-Abre `http://localhost:3000`. No se mantiene `.env.example`; la configuración se administra localmente en `.env.local`, que queda ignorado por Git.
+Abre `http://localhost:3000`. La plantilla `.env.example` no contiene credenciales válidas; configura tus propias variables en `.env.local`.
 
 ## Funcionalidad y API
 
@@ -73,8 +75,8 @@ La interfaz muestra estados de carga/error, contador, filtro por formato, ordena
 
 Con el servidor local activo y Supabase configurado:
 
-- Importa `../tests/reviews.postman.json` en Postman. El POST almacena el UUID en `reviewId`; ejecuta likes/PATCH antes de la eliminación.
-- También puedes usar `../tests/reviews.http` con una extensión REST Client compatible. Sustituye `@reviewId` por un UUID real para probar detalle, PUT, PATCH y DELETE.
+- Importa `tests/reviews.postman.json` en Postman. El POST almacena el UUID en `reviewId`; ejecuta likes/PATCH antes de la eliminación.
+- También puedes usar `tests/reviews.http` con una extensión REST Client compatible. Sustituye `@reviewId` por un UUID real para probar detalle, PUT, PATCH y DELETE.
 - La batería incluye filtros/ordenación, campos nuevos, PATCH de GG/publicación, rating fuera de rango y UUID inválido.
 
 ## Verificación
@@ -89,10 +91,10 @@ Durante la iteración se mantuvo el modelo `Database` tipado, el fallback `Suspe
 
 ## Despliegue en Vercel
 
-1. Importa el repositorio en Vercel y configura `respawn-blog-nextjs-supabase` como **Root Directory**.
-2. Añade `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en los entornos de Preview y Production.
-3. Confirma que el esquema está aplicado en Supabase y despliega con el comando de build predeterminado (`npm run build`).
-4. Comprueba listado y operaciones CRUD en la URL publicada. La lectura y la creación se verificaron contra el proyecto Supabase configurado; si aparece `permission denied for table reviews`, aplica el permiso de tabla indicado arriba.
+- **Frontend:** https://pec05-fullstack.vercel.app
+- **API:** https://pec05-fullstack.vercel.app/api/reviews
+
+El 20-12-2026 se comprobó que la página pública carga y que el endpoint GET de la API responde con reseñas desde Supabase. Esto valida disponibilidad y lectura; el CRUD de producción debe probarse con cuidado para no modificar/eliminar datos reales. Para volver a desplegar, configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en Vercel y confirma el esquema.
 
 ## Uso de IA y trazabilidad académica
 
